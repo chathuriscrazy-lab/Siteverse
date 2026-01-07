@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SiteVerse Ultimate Demo</title>
+
+<style>
+body { margin:0;font-family:system-ui;background:#05060f;color:white }
+.hidden{display:none}
+nav{background:#0b0f2a;padding:1rem;display:flex;justify-content:space-between}
+button{background:#00ffe0;border:none;padding:.5rem 1rem;border-radius:8px;cursor:pointer}
+input,select{width:100%;padding:.6rem;margin:.4rem 0;border-radius:6px;border:none}
+.card{background:#11163a;padding:1.5rem;border-radius:16px;max-width:500px;margin:2rem auto}
+table{width:100%;border-collapse:collapse}
+td,th{padding:.5rem;border-bottom:1px solid #333}
+</style>
+</head>
+
+<body>
+
+<nav>
+  <b>🚀 SiteVerse</b>
+  <button onclick="logout()">Logout</button>
+</nav>
+
+<!-- AUTH -->
+<div id="auth" class="card">
+  <h2>Login / Signup</h2>
+  <input id="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <select id="role">
+    <option value="buyer">Buyer</option>
+    <option value="seller">Seller</option>
+  </select>
+  <button onclick="login()">Login</button>
+  <button onclick="signup()">Signup</button>
+</div>
+
+<!-- BUYER -->
+<div id="buyer" class="hidden card">
+  <h2>Buyer Dashboard</h2>
+  <button onclick="buy()">Buy Sample Site</button>
+  <ul id="buyerOrders"></ul>
+</div>
+
+<!-- SELLER -->
+<div id="seller" class="hidden card">
+  <h2>Seller Dashboard</h2>
+  <table>
+    <tr><th>Product</th><th>Status</th></tr>
+    <tbody id="sellerOrders"></tbody>
+  </table>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hidden card">
+  <h2>Admin Dashboard</h2>
+  <table>
+    <tr><th>Product</th><th>Buyer</th><th>Status</th><th>Tracking</th><th>Action</th></tr>
+    <tbody id="adminOrders"></tbody>
+  </table>
+</div>
+
+<script>
+let users = JSON.parse(localStorage.getItem("users")) || [
+  {email:"admin@siteverse.io",pass:"admin123",role:"admin"}
+];
+let orders = JSON.parse(localStorage.getItem("orders")) || [];
+let current = JSON.parse(localStorage.getItem("current"));
+
+function save(){localStorage.setItem("users",JSON.stringify(users));
+localStorage.setItem("orders",JSON.stringify(orders));}
+
+function login(){
+  const u=users.find(x=>x.email===email.value&&x.pass===password.value);
+  if(!u) return alert("Invalid");
+  localStorage.setItem("current",JSON.stringify(u));
+  load(u);
+}
+
+function signup(){
+  users.push({email:email.value,pass:password.value,role:role.value});
+  save();alert("Account created");
+}
+
+function load(u){
+  auth.classList.add("hidden");
+  document.getElementById(u.role).classList.remove("hidden");
+  render();
+}
+
+function buy(){
+  orders.push({
+    product:"Neon Portfolio",
+    buyer:current.email,
+    status:"Pending",
+    tracking:"—"
+  });
+  save();render();
+}
+
+function ship(i){
+  orders[i].status="Shipped";
+  orders[i].tracking="SV-"+Math.floor(Math.random()*99999);
+  save();render();
+}
+
+function render(){
+  if(current.role==="buyer"){
+    buyerOrders.innerHTML=orders
+    .filter(o=>o.buyer===current.email)
+    .map(o=>`<li>${o.product} | ${o.status} | ${o.tracking}
+    <button onclick="invoice('${o.product}','${o.tracking}')">Invoice</button></li>`).join("");
+  }
+
+  if(current.role==="seller"){
+    sellerOrders.innerHTML=orders
+    .map(o=>`<tr><td>${o.product}</td><td>${o.status}</td></tr>`).join("");
+  }
+
+  if(current.role==="admin"){
+    adminOrders.innerHTML=orders.map((o,i)=>`
+    <tr>
+      <td>${o.product}</td>
+      <td>${o.buyer}</td>
+      <td>${o.status}</td>
+      <td>${o.tracking}</td>
+      <td><button onclick="ship(${i})">Ship</button></td>
+    </tr>`).join("");
+  }
+}
+
+function invoice(product,tracking){
+  const text=`INVOICE\nProduct: ${product}\nTracking: ${tracking}\nThank you`;
+  const blob=new Blob([text]);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="invoice.txt";a.click();
+}
+
+function logout(){
+  localStorage.clear();location.reload();
+}
+
+if(current) load(current);
+</script>
+
+</body>
+</html>
